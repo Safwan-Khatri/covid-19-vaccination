@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -49,14 +50,16 @@ class AuthController extends Controller
                 return redirect()->route('admin.dashboard');
             } elseif ($user->role === 'hospital') {
                 return redirect()->route('hospital.dashboard');
-            } else {
+            } elseif ($user->role === 'patient') {
                 return redirect()->route('patient.dashboard');
             }
+
+            return redirect('/');
         }
 
         return back()->withErrors([
             'username' => 'The provided credentials do not match our records.',
-        ]);
+        ])->onlyInput('username');
     }
 
     public function showRegistrationForm()
@@ -66,32 +69,22 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
-        // $request->validate([
-        //     'name' => 'required|string|max:255',
-        //     'email' => 'required|email|unique:users',
-        //     'password' => 'required|min:8|confirmed',
-        //     'address' => 'required|string',
-        //     'phone' => 'required|phone',
-        //     'date_of_birth' => 'required|date|before:today',
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:8|confirmed',
-            'address' => 'required|string|max:500',
-            'phone' => ['required', 'regex:/^\+?[0-9\s\-]{7,15}$/'],
-            'date_of_birth' => 'required|date|before:today',
-            'terms' => 'required|accepted',
+            'email' => 'required|email|unique:users',
+            'password' => 'required|min:6|confirmed',
+            'phone' => 'nullable|string',
+            'address' => 'nullable|string',
+            'role' => 'required|in:patient,hospital',
         ]);
-
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'role' => 'patient', // Default role for patient registration
-            'address' => $request->address,
             'phone' => $request->phone,
-            'date_of_birth' => $request->date_of_birth,
+            'address' => $request->address,
+            'role' => $request->role,
         ]);
 
         Auth::login($user);
@@ -102,10 +95,34 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         Auth::logout();
-
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-
         return redirect('/');
+    }
+
+    /**
+     * Reset admin password (development helper)
+     * Route: /admin/reset-password
+     */
+    public function resetAdminPassword()
+    {
+        $admin = User::where('email', 'admin@covid.com')->first();
+        
+        if ($admin) {
+            $admin->update([
+                'password' => Hash::make('password'),
+            ]);
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Admin password reset to: password',
+                'email' => 'admin@covid.com',
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Admin user not found',
+        ], 404);
     }
 }
