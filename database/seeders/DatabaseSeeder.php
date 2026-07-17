@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
             ['email' => 'admin@covid.com'],
             [
                 'name' => 'admin',
-                'password' => Hash::make('123456'),
+                'password' => Hash::make('password'),
                 'role' => 'admin',
                 'phone' => '1234567890',
                 'address' => 'Admin Address',
@@ -47,3 +47,4 @@ class DatabaseSeeder extends Seeder
         }
     }
 }
+
