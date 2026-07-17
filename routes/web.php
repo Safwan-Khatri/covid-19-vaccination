@@ -25,6 +25,9 @@ Route::get('/register', [AuthController::class, 'showRegistrationForm'])->name('
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+// Admin password reset (dev helper)
+Route::get('/admin/reset-password', [AuthController::class, 'resetAdminPassword']);
+
 // Admin routes
 // Route::get('/covid_admin', function () {
 //     if (!auth()->check()) {
@@ -88,3 +91,4 @@ Route::middleware(['auth', 'patient'])->prefix('patient')->group(function () {
 
 // Hospital management routes (for admin)
 Route::middleware(['auth', 'admin'])->resource('hospitals', HospitalController::class);
+
